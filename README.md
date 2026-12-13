@@ -139,43 +139,41 @@ La regla: **las páginas nunca hablan con Supabase directamente**, siempre pasan
 
 ## Publicar
 
-El build de producción corre con **webpack**, no con Turbopack:
+Destino: **Vercel**, conectado a este repo. Cada push a `main` se publica solo.
+Next 16 compila ahí con Turbopack, sin configuración.
 
-```json
-"build": "next build --webpack"
+```bash
+npm run build         # Turbopack, el que usa Vercel
+npm run build:compat  # webpack, para hosting compartido viejo
 ```
 
-No es un capricho. En hosting compartido viejo (Hostinger, por ejemplo) el binario
-nativo de SWC no carga porque la glibc del servidor es anterior a la 2.29, Next cae a
-WebAssembly y **Turbopack no funciona sin binario nativo**. Webpack sí. Por la misma
-razón la config es `next.config.mjs` y no `.ts`: compilar una config en TypeScript
-también necesita SWC.
+### Por qué existe `build:compat`
 
-Tailwind va por **PostCSS** (`postcss.config.mjs`), no por `@tailwindcss/turbopack`,
-que solo sirve con Turbopack. Así el mismo CSS sale igual en `dev` (Turbopack) y en el
-build (webpack).
+En hosting compartido con glibc anterior a la 2.29 (Hostinger, por ejemplo) el binario
+nativo de SWC no carga, Next cae a WebAssembly y **Turbopack no funciona sin binario
+nativo**. Webpack sí. Por la misma razón la config es `next.config.mjs` y no `.ts`:
+compilar una config en TypeScript también necesita SWC.
 
-Si algún día el proyecto se muda a un hosting con Node moderno, se puede volver a
-Turbopack sacando `--webpack`.
+Tailwind va por **PostCSS** (`postcss.config.mjs`) en vez de `@tailwindcss/turbopack`,
+que solo sirve con un bundler. Así el CSS sale idéntico con los dos.
 
-### Vista previa
+### Variables en Vercel
 
-Está desplegado en `pharmalab.maxiluciani.dev.ar`, en modo demo y con `noindex`.
-Ojo: el dominio tiene un **wildcard DNS** (`*.maxiluciani.dev.ar` → `iz.ar`) que se
-come cualquier subdominio. Para que el subdominio resuelva al hosting hace falta un
-registro A explícito que le gane al wildcard:
+Para una vista previa no hace falta ninguna: sin las de Supabase el sitio arranca en
+modo demo, y sin `NEXT_PUBLIC_INDEXABLE` queda en `noindex`, que es lo que querés
+mientras los datos de la empresa sean de ejemplo.
 
-```
-Tipo: A    Nombre: pharmalab    Valor: 195.35.39.108
-```
+Cuando salga en serio, en Settings → Environment Variables:
 
-Recién con eso Hostinger emite el certificado SSL.
+| Variable | Valor |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | la del proyecto |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | la del proyecto |
+| `SUPABASE_SERVICE_ROLE_KEY` | la del proyecto, **solo servidor** |
+| `NEXT_PUBLIC_SITE_URL` | el dominio final |
+| `NEXT_PUBLIC_INDEXABLE` | `true` |
 
-### Antes de salir en serio
-
-- Reemplazar los datos de `lib/data/empresa.ts` por los reales del cliente.
-- `NEXT_PUBLIC_INDEXABLE=true` para que deje de estar en `noindex`.
-- Node 22 o superior: el SDK de Supabase ya no soporta Node 20.
+Y reemplazar los datos de `lib/data/empresa.ts` por los reales del cliente.
 
 ## Diseño
 
